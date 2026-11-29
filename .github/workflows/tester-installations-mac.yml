@@ -49,6 +49,7 @@ jobs:
           # Outils en Python : sortie écrite tout de suite (sinon perdue quand le test les arrête).
           PYTHONUNBUFFERED: "1"
           BW_CAPTURES: ${{ runner.temp }}/captures
+          BW_LIRE_ECRAN: ${{ github.workspace }}/.github/scripts/lire_ecran.swift
         run: cargo test -p bworkshop-core --locked --test mac_installations_reelles -- --ignored --nocapture
 
       - name: Photos de l'écran de chaque outil

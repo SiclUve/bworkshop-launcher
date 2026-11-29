@@ -58,11 +58,17 @@ fn avec_sortie_vers<T>(fichier: &Path, f: impl FnOnce() -> T) -> T {
 }
 
 /// Photo de l'écran après le démarrage (dossier `BW_CAPTURES`, joint au résultat du workflow) :
-/// montre ce que verrait le joueur, message d'erreur compris.
-fn capture_ecran(id: &str) {
-    if let Ok(dir) = std::env::var("BW_CAPTURES") {
-        let _ = std::fs::create_dir_all(&dir);
-        let _ = Command::new("screencapture").args(["-x", &format!("{dir}/{id}.png")]).status();
+/// montre ce que verrait le joueur, message d'erreur compris. Rend le texte lu sur la photo
+/// (script `BW_LIRE_ECRAN`, reconnaissance de texte de macOS), vide si indisponible.
+fn capture_ecran(id: &str) -> String {
+    let Ok(dir) = std::env::var("BW_CAPTURES") else { return String::new() };
+    let _ = std::fs::create_dir_all(&dir);
+    let photo = format!("{dir}/{id}.png");
+    let _ = Command::new("screencapture").args(["-x", &photo]).status();
+    let Ok(script) = std::env::var("BW_LIRE_ECRAN") else { return String::new() };
+    match Command::new("swift").arg(&script).arg(&photo).output() {
+        Ok(o) => String::from_utf8_lossy(&o.stdout).replace('\n', " "),
+        Err(_) => String::new(),
     }
 }
 
@@ -120,16 +126,20 @@ fn essayer(tool: &Tool, work: &Path) -> Result<String, String> {
     let journal = work.join("sortie.txt");
     let pid = avec_sortie_vers(&journal, || spawn_app(&exe)).map_err(|e| format!("démarrage : {e}"))?;
     std::thread::sleep(TENUE);
-    capture_ecran(&tool.id);
+    let ecran = capture_ecran(&tool.id);
     let ouvert = vivant(pid);
     arreter(pid);
     let sortie = std::fs::read_to_string(&journal).unwrap_or_default();
     if !ouvert {
         return Err(format!("démarrage : fermé avant {} s ({}) {}", TENUE.as_secs(), exe.display(), fin(&sortie)));
     }
-    // Un outil qui refuse de démarrer peut rester ouvert sur son message d'erreur : lire sa sortie.
+    // Un outil qui refuse de démarrer peut rester ouvert sur son message d'erreur : lire sa sortie
+    // et le texte de l'écran.
     if let Some(m) = REFUS.iter().find(|m| sortie.contains(*m)) {
         return Err(format!("démarrage refusé (« {m} ») : {}", fin(&sortie)));
+    }
+    if let Some(m) = REFUS.iter().find(|m| ecran.contains(*m)) {
+        return Err(format!("démarrage refusé, à l'écran : {}", ecran.trim()));
     }
 
     // 5. Désinstallation.
