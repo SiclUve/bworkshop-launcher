@@ -48,4 +48,13 @@ jobs:
           BW_OUTILS: ${{ inputs.outils }}
           # Outils en Python : sortie écrite tout de suite (sinon perdue quand le test les arrête).
           PYTHONUNBUFFERED: "1"
+          BW_CAPTURES: ${{ runner.temp }}/captures
         run: cargo test -p bworkshop-core --locked --test mac_installations_reelles -- --ignored --nocapture
+
+      - name: Photos de l'écran de chaque outil
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: captures-${{ matrix.mac }}
+          path: ${{ runner.temp }}/captures
+          if-no-files-found: ignore

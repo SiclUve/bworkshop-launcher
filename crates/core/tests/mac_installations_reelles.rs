@@ -57,6 +57,15 @@ fn avec_sortie_vers<T>(fichier: &Path, f: impl FnOnce() -> T) -> T {
     }
 }
 
+/// Photo de l'écran après le démarrage (dossier `BW_CAPTURES`, joint au résultat du workflow) :
+/// montre ce que verrait le joueur, message d'erreur compris.
+fn capture_ecran(id: &str) {
+    if let Ok(dir) = std::env::var("BW_CAPTURES") {
+        let _ = std::fs::create_dir_all(&dir);
+        let _ = Command::new("screencapture").args(["-x", &format!("{dir}/{id}.png")]).status();
+    }
+}
+
 fn vivant(pid: u32) -> bool {
     let out = Command::new("ps").args(["-o", "stat=", "-p", &pid.to_string()]).output().expect("ps");
     let stat = String::from_utf8_lossy(&out.stdout);
@@ -111,6 +120,7 @@ fn essayer(tool: &Tool, work: &Path) -> Result<String, String> {
     let journal = work.join("sortie.txt");
     let pid = avec_sortie_vers(&journal, || spawn_app(&exe)).map_err(|e| format!("démarrage : {e}"))?;
     std::thread::sleep(TENUE);
+    capture_ecran(&tool.id);
     let ouvert = vivant(pid);
     arreter(pid);
     let sortie = std::fs::read_to_string(&journal).unwrap_or_default();
