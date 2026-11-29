@@ -30,6 +30,33 @@ fn catalogue() -> Vec<Tool> {
     merge(official.tools, community.tools)
 }
 
+/// Signes qu'un outil a refusé de démarrer, même s'il reste ouvert sur un message d'erreur.
+const REFUS: &[&str] = &["Démarrage suspendu", "Traceback (most recent call last)", "Failed to execute script", "panicked at"];
+
+/// Dernières lignes de la sortie, sur une ligne.
+fn fin(sortie: &str) -> String {
+    let lignes: Vec<&str> = sortie.lines().filter(|l| !l.trim().is_empty()).collect();
+    lignes[lignes.len().saturating_sub(3)..].join(" / ")
+}
+
+/// Lance `f` avec la sortie standard et la sortie d'erreur redirigées vers `fichier` :
+/// l'outil démarré en hérite. Les sorties du test sont rétablies ensuite.
+fn avec_sortie_vers<T>(fichier: &Path, f: impl FnOnce() -> T) -> T {
+    use std::os::fd::AsRawFd;
+    let out = std::fs::File::create(fichier).expect("fichier de sortie");
+    unsafe {
+        let (o, e) = (libc::dup(1), libc::dup(2));
+        libc::dup2(out.as_raw_fd(), 1);
+        libc::dup2(out.as_raw_fd(), 2);
+        let r = f();
+        libc::dup2(o, 1);
+        libc::dup2(e, 2);
+        libc::close(o);
+        libc::close(e);
+        r
+    }
+}
+
 fn vivant(pid: u32) -> bool {
     let out = Command::new("ps").args(["-o", "stat=", "-p", &pid.to_string()]).output().expect("ps");
     let stat = String::from_utf8_lossy(&out.stdout);
@@ -81,12 +108,18 @@ fn essayer(tool: &Tool, work: &Path) -> Result<String, String> {
 
     // 4. Démarrage : l'outil doit rester ouvert.
     let exe = main_exe(entry, None).ok_or("exécutable introuvable")?;
-    let pid = spawn_app(&exe).map_err(|e| format!("démarrage : {e}"))?;
+    let journal = work.join("sortie.txt");
+    let pid = avec_sortie_vers(&journal, || spawn_app(&exe)).map_err(|e| format!("démarrage : {e}"))?;
     std::thread::sleep(TENUE);
     let ouvert = vivant(pid);
     arreter(pid);
+    let sortie = std::fs::read_to_string(&journal).unwrap_or_default();
     if !ouvert {
-        return Err(format!("démarrage : fermé avant {} s ({})", TENUE.as_secs(), exe.display()));
+        return Err(format!("démarrage : fermé avant {} s ({}) {}", TENUE.as_secs(), exe.display(), fin(&sortie)));
+    }
+    // Un outil qui refuse de démarrer peut rester ouvert sur son message d'erreur : lire sa sortie.
+    if let Some(m) = REFUS.iter().find(|m| sortie.contains(*m)) {
+        return Err(format!("démarrage refusé (« {m} ») : {}", fin(&sortie)));
     }
 
     // 5. Désinstallation.
