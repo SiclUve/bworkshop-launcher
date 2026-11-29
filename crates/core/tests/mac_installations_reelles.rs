@@ -127,7 +127,8 @@ fn essayer(tool: &Tool, work: &Path) -> Result<String, String> {
     if app.exists() || entry_for(&MacApps { dir: apps }.entries(), tool).is_some() {
         return Err("désinstallation : application toujours présente".into());
     }
-    Ok(format!("version {version}, reconnu ({}), démarré, désinstallé", entry.key))
+    let dit = if sortie.trim().is_empty() { "rien écrit".to_string() } else { fin(&sortie) };
+    Ok(format!("version {version}, reconnu ({}), démarré, désinstallé — sortie : {dit}", entry.key))
 }
 
 #[test]

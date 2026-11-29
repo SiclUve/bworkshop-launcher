@@ -46,4 +46,6 @@ jobs:
       - name: Installer chaque outil Mac du catalogue
         env:
           BW_OUTILS: ${{ inputs.outils }}
+          # Outils en Python : sortie écrite tout de suite (sinon perdue quand le test les arrête).
+          PYTHONUNBUFFERED: "1"
         run: cargo test -p bworkshop-core --locked --test mac_installations_reelles -- --ignored --nocapture
