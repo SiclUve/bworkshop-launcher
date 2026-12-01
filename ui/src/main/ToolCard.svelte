@@ -2,6 +2,7 @@
   import type { InstallStatus, Lang, ProgressEvent, Tool } from '../shared/ipc';
   import { colon, t } from '../shared/i18n';
   import { translateError } from '../shared/errors';
+  import { isSoon } from '../shared/soon';
 
   interface Props {
     tool: Tool;
@@ -81,7 +82,7 @@
   }
 </script>
 
-<article class="card frame" class:soon={!tool.available && status.state === 'notInstalled'} aria-label={tool.name}>
+<article class="card frame" class:soon={isSoon(tool) && status.state === 'notInstalled'} aria-label={tool.name}>
   <div class="medallion" class:has-icon={!!icon} aria-hidden="true">
     {#if icon}<img src={icon} alt="" />{:else}{initial}{/if}
   </div>
@@ -114,7 +115,7 @@
       {#if tool.status !== 'stable'}
         <span class="wood-tag">{t(lang, `status.${tool.status}`)}</span>
       {/if}
-      {#if !tool.available}
+      {#if isSoon(tool)}
         <span class="badge soon-badge">{t(lang, 'card.soon')}</span>
       {/if}
     </p>
