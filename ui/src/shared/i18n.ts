@@ -409,3 +409,37 @@ export function t(lang: Lang, key: Key, vars: Record<string, string> = {}): stri
   const text = (IS_MAC ? macTexts[lang][key] : undefined) ?? dictionaries[lang][key] ?? key;
   return text.replace(/\{(\w+)\}/g, (_, k: string) => vars[k] ?? `{${k}}`);
 }
+
+const categoryLabels: Record<Lang, Record<string, string>> = {
+  fr: {
+    forgemagie: 'Forgemagie',
+    combat: 'Combat',
+    utilitaire: 'Utilitaire',
+    personnalisation: 'Personnalisation',
+    communication: 'Communication',
+    lore: 'Lore',
+  },
+  en: {
+    forgemagie: 'Smithmagic',
+    combat: 'Combat',
+    utilitaire: 'Utility',
+    personnalisation: 'Customization',
+    communication: 'Communication',
+    lore: 'Lore',
+  },
+};
+
+/** Libellé localisé d'une catégorie du catalogue (ex. `utilitaire` → `Utility` en EN). */
+export function categoryLabel(lang: Lang, category: string): string {
+  const key = category.trim().toLowerCase();
+  return categoryLabels[lang][key] ?? category;
+}
+
+const enToolNames: Record<string, string> = {
+  'carnet-progression': 'TDM & Capture Checklist',
+};
+
+/** Nom affiché d'un outil selon la langue (repli sur le nom du catalogue). */
+export function toolName(lang: Lang, id: string, fallback: string): string {
+  return (lang === 'en' ? enToolNames[id] : undefined) ?? fallback;
+}

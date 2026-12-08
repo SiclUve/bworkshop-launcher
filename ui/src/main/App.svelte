@@ -46,7 +46,7 @@
     type Settings,
     type Tool,
   } from '../shared/ipc';
-  import { colon, t } from '../shared/i18n';
+  import { categoryLabel, colon, t, toolName } from '../shared/i18n';
   import { translateError } from '../shared/errors';
   import { search } from '../shared/fuzzy';
   import ToolCard from './ToolCard.svelte';
@@ -137,7 +137,7 @@
       query,
       tabTools.filter((x) => !category || x.category === category),
       // L'accroche affichée (celle de la langue, sinon la française) et les deux langues.
-      (x: Tool) => [x.name, x.author, x.category, x.tagline?.[lang] || x.tagline?.fr || '', x.tagline?.fr ?? '', x.tagline?.en ?? ''],
+      (x: Tool) => [x.name, toolName(lang, x.id, x.name), x.author, x.category, categoryLabel(lang, x.category), x.tagline?.[lang] || x.tagline?.fr || '', x.tagline?.fr ?? '', x.tagline?.en ?? ''],
     ),
   );
 
@@ -415,7 +415,7 @@
       <select aria-label={t(lang, 'filter.category')} bind:value={category}>
         <option value="">{t(lang, 'filter.all')}</option>
         {#each categories as c (c)}
-          <option value={c}>{c}</option>
+          <option value={c}>{categoryLabel(lang, c)}</option>
         {/each}
       </select>
     {/if}

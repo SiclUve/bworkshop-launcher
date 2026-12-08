@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { InstallStatus, Lang, ProgressEvent, Tool } from '../shared/ipc';
-  import { colon, t } from '../shared/i18n';
+  import { categoryLabel, colon, t, toolName } from '../shared/i18n';
   import { translateError } from '../shared/errors';
   import { isSoon } from '../shared/soon';
 
@@ -43,8 +43,10 @@
 
   let confirmingUninstall = $state(false);
 
+  const displayName = $derived(toolName(lang, tool.id, tool.name));
+  const displayCategory = $derived(tool.category ? categoryLabel(lang, tool.category) : '');
   const tagline = $derived(tool.tagline ? tool.tagline[lang] || tool.tagline.fr : '');
-  const initial = $derived(tool.name.trim().charAt(0).toUpperCase());
+  const initial = $derived(displayName.trim().charAt(0).toUpperCase());
   const links = $derived(
     [
       { url: tool.pageUrl, label: t(lang, 'card.page') },
@@ -82,20 +84,20 @@
   }
 </script>
 
-<article class="card frame" class:soon={isSoon(tool) && status.state === 'notInstalled'} aria-label={tool.name}>
+<article class="card frame" class:soon={isSoon(tool) && status.state === 'notInstalled'} aria-label={displayName}>
   <div class="medallion" class:has-icon={!!icon} aria-hidden="true">
     {#if icon}<img src={icon} alt="" />{:else}{initial}{/if}
   </div>
 
   <div class="body">
-    {#if tool.category}<p class="kicker">{tool.category}</p>{/if}
+    {#if displayCategory}<p class="kicker">{displayCategory}</p>{/if}
     <div class="title-row">
-      <h3>{tool.name}</h3>
+      <h3>{displayName}</h3>
       <button
         class="star"
         aria-pressed={favorite}
-        aria-label={t(lang, favorite ? 'card.favorite.remove' : 'card.favorite.add', { name: tool.name })}
-        title={t(lang, favorite ? 'card.favorite.remove' : 'card.favorite.add', { name: tool.name })}
+        aria-label={t(lang, favorite ? 'card.favorite.remove' : 'card.favorite.add', { name: displayName })}
+        title={t(lang, favorite ? 'card.favorite.remove' : 'card.favorite.add', { name: displayName })}
         onclick={() => onToggleFavorite(tool.id)}
       >
         {favorite ? '★' : '☆'}

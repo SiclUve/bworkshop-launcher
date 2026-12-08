@@ -328,7 +328,9 @@ impl Widgets {
             None => None,
         }
         .ok_or("Cet outil n'a pas de version web.")?;
-        let url = Url::parse(&raw_url).map_err(|_| "Adresse de la version web invalide.".to_string())?;
+        let language = app.state::<AppState>().settings().language;
+        let localized_url = bworkshop_core::catalog::web_urls::localize_url(&raw_url, language);
+        let url = Url::parse(&localized_url).map_err(|_| "Adresse de la version web invalide.".to_string())?;
         if url.scheme() != "https" {
             return Err("La version web doit être en HTTPS.".into());
         }
