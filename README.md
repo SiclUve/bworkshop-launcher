@@ -1,8 +1,12 @@
 # Bworkshop Launcher
 
-Gestionnaire des outils Dofus publiés sur [bworkshop.app](https://bworkshop.app) :
+Gestionnaire des outils Dofus publiés sur [bworkshop.app](https://bworkshop.app/) :
 il les liste, les installe, les met à jour et les lance, et il ouvre leurs
 versions web en petits widgets au-dessus du jeu.
+
+- **Page officielle :** [https://bworkshop.app/#launcher](https://bworkshop.app/#launcher)
+- **Catalogue des outils & plugins :** [https://bworkshop.app/plugins/](https://bworkshop.app/plugins/) ([Assistant Forge](https://bworkshop.app/apps/assistant-forge/), [Simulateur Harebourg](https://bworkshop.app/apps/simulateur-harebourg/), [Tactique Solver](https://bworkshop.app/apps/tactique-solver/), [Bworklingo](https://bworkshop.app/apps/bworklingo/), [Pénombre](https://bworkshop.app/apps/penombre/)…)
+- **Releases & téléchargements :** [SiclUve/bworkshop-releases](https://github.com/SiclUve/bworkshop-releases/releases)
 
 > Fonctionnel de bout en bout : catalogue, installation, mises à jour, widgets, barre
 > d'outils, dispositions, mise à jour du launcher. La version en cours est celle de
