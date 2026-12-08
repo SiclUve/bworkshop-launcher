@@ -45,9 +45,28 @@ pub fn overlay_for(id: &str, web_url: &str) -> Option<String> {
     OVERLAY_QUERIES.iter().find(|(k, _)| *k == id).map(|(_, q)| with_query(web_url, q))
 }
 
+/// Adapte une adresse web bworkshop.app à la langue du launcher quand une route `/en/...` existe.
+/// (Même origine `bworkshop.app`, donc même `localStorage` — aucune perte de progression.)
+pub fn localize_url(raw_url: &str, lang: crate::settings::Language) -> String {
+    if lang != crate::settings::Language::En {
+        return raw_url.to_string();
+    }
+    let Ok(mut parsed) = url::Url::parse(raw_url) else {
+        return raw_url.to_string();
+    };
+    let is_bworkshop = parsed.host_str().is_some_and(|h| h.eq_ignore_ascii_case("bworkshop.app"));
+    if is_bworkshop && (parsed.path() == "/carnet-app" || parsed.path().starts_with("/carnet-app/")) {
+        let new_path = format!("/en{}", parsed.path());
+        parsed.set_path(&new_path);
+        return parsed.to_string();
+    }
+    raw_url.to_string()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::settings::Language;
 
     #[test]
     fn versions_overlay() {
@@ -60,5 +79,19 @@ mod tests {
         assert_eq!(overlay_for("skin-helper", "https://x/"), None);
         // Paramètre voisin mais différent : le bon est ajouté.
         assert_eq!(overlay_for("assistant-forge", "https://x/?overlay=10").as_deref(), Some("https://x/?overlay=10&overlay=1"));
+    }
+
+    #[test]
+    fn localisation_url_carnet() {
+        assert_eq!(localize_url("https://bworkshop.app/carnet-app/", Language::Fr), "https://bworkshop.app/carnet-app/");
+        assert_eq!(localize_url("https://bworkshop.app/carnet-app/", Language::En), "https://bworkshop.app/en/carnet-app/");
+        assert_eq!(
+            localize_url("https://bworkshop.app/en/carnet-app/", Language::En),
+            "https://bworkshop.app/en/carnet-app/"
+        );
+        assert_eq!(
+            localize_url("https://bworkshop.app/forge-app/?overlay=1", Language::En),
+            "https://bworkshop.app/forge-app/?overlay=1"
+        );
     }
 }

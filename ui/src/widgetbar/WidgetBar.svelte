@@ -13,12 +13,13 @@
     widgetToggleCollapse,
     type BarState,
   } from '../shared/ipc';
-  import { t } from '../shared/i18n';
+  import { t, toolName } from '../shared/i18n';
 
   let bar = $state<BarState | null>(null);
   let opacity = $state(100);
   const lang = $derived(bar?.language ?? 'fr');
-  const initial = $derived((bar?.name ?? '?').trim().charAt(0).toUpperCase());
+  const displayName = $derived(bar ? toolName(lang, bar.id, bar.name) : '');
+  const initial = $derived((displayName || '?').trim().charAt(0).toUpperCase());
 
   // Pas de zone de message dans cette petite barre : un échec est noté dans la console.
   const run = (p: Promise<unknown>) => p.catch((e) => console.warn(e));
@@ -76,7 +77,7 @@
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div class="title" onpointerdown={onPointerDown} title={t(lang, 'widget.dragHint')}>
       <span class="medallion" aria-hidden="true">{initial}</span>
-      <span class="name">{bar.name}</span>
+      <span class="name">{displayName}</span>
       {#if bar.locked}<span class="lock" title={t(lang, 'widget.locked')}>🔒</span>{/if}
     </div>
     <div class="buttons">
